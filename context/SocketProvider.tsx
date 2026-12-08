@@ -10,9 +10,12 @@ const SocketContext = createContext<{
     socket: null
 });
 
-const socketConnection = io(process.env.NEXT_PUBLIC_SOCKET_URL, {
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : undefined);
+
+const socketConnection = io(SOCKET_URL, {
     transports: ['websocket'],
-    autoConnect: false
+    autoConnect: false,
+    withCredentials: true,
 });
 
 export function useSocketContext () {
@@ -36,9 +39,8 @@ export default function SocketProvider({ children }: { children: React.ReactNode
             socket.connect();
         }
 
-        if (userCtx.user) {
-            socket.emit('user_online', { userId: userCtx.user.id });
-        }
+        // Identity is derived from authenticated cookie/token on server.
+        void userCtx.user;
         
     }, [socket, userCtx.user]);
 

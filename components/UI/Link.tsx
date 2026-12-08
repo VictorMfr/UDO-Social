@@ -7,21 +7,21 @@ interface CustomLinkProps extends NextLinkProps {
   children: React.ReactNode;
   size?: LinkSize;
   variant?: LinkVariant;
-  rounded?: boolean; // Controlar si es muy redondeado o estándar
-  className?: string; // Para ajustes extra de diseño
+  rounded?: boolean;
+  className?: string;
 }
 
 const sizeClasses: Record<LinkSize, string> = {
-  sm: "px-4 py-2 text-xs",
-  md: "px-6 py-3 text-sm",
-  lg: "px-8 py-4 text-base",
-  none: "", // Sin padding, para usar dentro de párrafos
+  sm: "px-3 py-2 text-xs min-h-8",
+  md: "px-4 py-2.5 text-sm min-h-10",
+  lg: "px-6 py-3 text-base min-h-12",
+  none: "",
 };
 
 const variantClasses: Record<LinkVariant, string> = {
-  outline: "text-gray-600 border border-white hover:bg-gray-50",
-  ghost: "bg-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50 border-transparent",
-  solid: "bg-blue-600 text-white hover:bg-blue-700 border-transparent",
+  outline: "text-slate-700 border border-slate-300 hover:bg-slate-50 bg-white",
+  ghost: "bg-transparent text-slate-600 hover:text-blue-700 hover:bg-blue-50 border-transparent",
+  solid: "bg-blue-600 text-white hover:bg-blue-700 border-blue-600 shadow-sm",
 };
 
 export default function Link({
@@ -36,13 +36,14 @@ export default function Link({
   return (
     <NextLink
       href={href}
-      className={`
-        inline-flex items-center justify-center font-semibold transition-all duration-200
-        ${sizeClasses[size]}
-        ${variantClasses[variant]}
-        ${rounded ? "rounded-lg" : "rounded-none"}
-        ${className}
-      `}
+      className={[
+        "inline-flex items-center justify-center font-semibold transition-colors duration-150 border",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-2",
+        sizeClasses[size],
+        variantClasses[variant],
+        rounded ? "rounded-xl" : "rounded-none",
+        className,
+      ].join(" ")}
       {...props}
     >
       {children}

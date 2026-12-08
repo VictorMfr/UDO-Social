@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
-
-// Tus componentes de sistema de diseño
 import Card from "@/components/UI/Card";
 import Title from "@/components/UI/Title";
 import Text from "@/components/UI/Text";
 import Button from "@/components/UI/Button";
-import Avatar from "@/components/Avatar"; // El componente que creamos
+import Avatar from "@/components/Avatar";
 
 interface UserData {
   id: number;
@@ -22,91 +20,93 @@ export default function Profile() {
   const [bio, setBio] = useState("");
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     const getProfile = async () => {
       try {
-        const response = await api.get('/users/me');
+        const response = await api.get("/users/me");
         setUser(response.data);
         setBio(response.data.bio || "");
       } catch (error) {
         console.error("Error al cargar perfil:", error);
+        setFeedback({ type: "error", text: "No se pudo cargar tu perfil." });
       } finally {
         setLoadingProfile(false);
       }
     };
-    getProfile();
+    void getProfile();
   }, []);
 
   const updateProfile = async () => {
     setIsUpdating(true);
+    setFeedback(null);
     try {
-      const response = await api.put('/users/me', { bio });
-      if (response.status === 200) {
-        alert('Información actualizada correctamente');
-      }
+      const response = await api.put("/users/me", { bio });
+      if (response.status === 200) setFeedback({ type: "success", text: "Información actualizada correctamente." });
     } catch (error) {
       console.error("Error al actualizar:", error);
-      alert('Error al guardar los cambios');
+      setFeedback({ type: "error", text: "No se pudieron guardar los cambios." });
     } finally {
       setIsUpdating(false);
     }
   };
 
   if (loadingProfile) {
-    return <div className="p-10 text-center text-gray-500 italic">Cargando perfil...</div>;
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card padding="lg" className="animate-pulse space-y-4">
+          <div className="mx-auto h-24 w-24 rounded-full bg-slate-200" />
+          <div className="mx-auto h-5 w-40 rounded bg-slate-200" />
+          <div className="h-28 rounded bg-slate-100" />
+        </Card>
+      </div>
+    );
   }
 
   return (
-    <Card variant="elevated" padding="lg" className="max-w-2xl mx-auto">
-      {/* SECCIÓN DE ENCABEZADO Y AVATAR */}
-      <div className="flex flex-col items-center border-b border-gray-100 pb-8 mb-8 text-center">
-        
-        {/* Usamos el componente Avatar con la prop editable */}
-        <Avatar 
-          initialSrc={user?.avatar} 
-          size="xl" 
-          editable={true} 
-        />
-        
-        <div className="mt-4">
-          <Title variant="h3" weight="black" className="text-gray-900">
-            {user?.username}
-          </Title>
-          <Text variant="sm" className="text-gray-500">
-            {user?.email}
-          </Text>
-        </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <p className="text-sm font-semibold text-blue-700">Perfil</p>
+        <Title variant="h3" className="text-slate-900">Tu perfil</Title>
+        <Text variant="sm" className="text-slate-500">Actualiza tu información visible para la comunidad.</Text>
       </div>
 
-      {/* FORMULARIO DE INFORMACIÓN */}
-      <div className="space-y-6">
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">
-            Biografía
-          </label>
+      <Card variant="elevated" padding="lg" className="space-y-6">
+        <div className="flex flex-col items-center gap-3 border-b border-slate-100 pb-6 text-center">
+          <Avatar initialSrc={user?.avatar} size="xl" editable={true} />
+          <div>
+            <Text variant="xl" weight="bold" className="text-slate-900">{user?.username}</Text>
+            <Text variant="sm" className="text-slate-500">{user?.email}</Text>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <label htmlFor="bio" className="text-sm font-medium text-slate-700">Biografía</label>
           <textarea
-            className="w-full p-4 text-sm bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none resize-none transition-all text-gray-800 min-h-[120px]"
+            id="bio"
+            className="min-h-[130px] w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             placeholder="Cuéntale a la comunidad de la UDO sobre ti..."
             value={bio}
             onChange={(e) => setBio(e.target.value)}
+            maxLength={280}
           />
-          <Text variant="xs" className="text-gray-400 ml-1">
-            Tu biografía será visible para todos los estudiantes de Ingeniería.
-          </Text>
+          <div className="flex items-center justify-between gap-3">
+            <Text variant="xs" className="text-slate-500">Visible para otros estudiantes.</Text>
+            <Text variant="xs" className="text-slate-400">{bio.length}/280</Text>
+          </div>
         </div>
 
-        <div className="flex justify-end pt-4">
-          <Button
-            onClick={updateProfile}
-            isLoading={isUpdating}
-            size="md"
-            className="px-8 shadow-lg shadow-blue-500/20"
-          >
-            Guardar cambios
-          </Button>
+        {feedback && (
+          <div className={`rounded-xl border px-4 py-3 text-sm ${feedback.type === "success" ? "border-green-200 bg-green-50 text-green-700" : "border-red-200 bg-red-50 text-red-700"}`} role="status">
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <Button onClick={updateProfile} isLoading={isUpdating} disabled={isUpdating}>Guardar cambios</Button>
         </div>
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

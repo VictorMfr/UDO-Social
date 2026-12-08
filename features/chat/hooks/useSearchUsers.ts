@@ -7,11 +7,11 @@ export const useSearchUsers = (searchTerm: string, localMatchesCount: number) =>
     const [foundUsers, setFoundUsers] = useState<ContactUser[]>([]);
     const [isSearchingAPI, setIsSearchingAPI] = useState<boolean>(false);
 
+    const shouldSearch = searchTerm.length > 2 && localMatchesCount === 0;
+
     // Busqueda remota con debounce
     useEffect(() => {
-        if (searchTerm.length <= 2 || localMatchesCount > 0) {
-            setFoundUsers([]);
-            setIsSearchingAPI(false);
+        if (!shouldSearch) {
             return;
         }
 
@@ -30,8 +30,11 @@ export const useSearchUsers = (searchTerm: string, localMatchesCount: number) =>
         }, 500); // 500ms es un estándar cómodo
 
         return () => clearTimeout(delayDebounceFn);
-        
-    }, [searchTerm, localMatchesCount]);
 
-    return { foundUsers, isSearchingAPI };
+    }, [searchTerm, shouldSearch]);
+
+    return {
+        foundUsers: shouldSearch ? foundUsers : [],
+        isSearchingAPI: shouldSearch ? isSearchingAPI : false,
+    };
 };

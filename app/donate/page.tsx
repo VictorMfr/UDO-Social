@@ -5,7 +5,6 @@ import Text from "@/components/UI/Text";
 import { 
   LuHeart, 
   LuCoffee, 
-  LuBeer, 
   LuServer, 
   LuGlobe, 
   LuQrCode, 

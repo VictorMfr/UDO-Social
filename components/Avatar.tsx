@@ -87,7 +87,8 @@ export default function Avatar({
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setSrc(response.data.avatarUrl);
-    } catch (err) {
+    } catch (error: unknown) {
+      void error;
       setSrc(previousSrc);
       setError('No se pudo subir la imagen');
     } finally {

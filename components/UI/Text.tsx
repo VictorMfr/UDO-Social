@@ -11,8 +11,8 @@ interface TextProps {
 }
 
 const variantClasses: Record<TextVariant, string> = {
-  xs: "text-xs leading-4",
-  sm: "text-sm leading-5",
+  xs: "text-xs leading-5",
+  sm: "text-sm leading-6",
   base: "text-base leading-6",
   lg: "text-lg leading-7",
   xl: "text-xl leading-8",
@@ -32,7 +32,7 @@ export default function Text({
   className = "",
 }: TextProps) {
   return (
-    <p className={`${variantClasses[variant]} ${weightClasses[weight]} ${className}`}>
+    <p className={`${variantClasses[variant]} ${weightClasses[weight]} text-slate-700 ${className}`}>
       {children}
     </p>
   );

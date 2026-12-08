@@ -6,66 +6,53 @@ import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 
 export interface Post {
-    id: number;
-    content: string;
-    media_url?: string;
-    username: string;
-    created_at: string;
-    avatar: string;
-    user_id: number;
+  id: number;
+  content: string;
+  media_url?: string;
+  username: string;
+  created_at: string;
+  avatar: string;
+  user_id: number;
 }
 
 export interface ICommentModal {
-    open: boolean,
-    selectedPost: Post | null
+  open: boolean;
+  selectedPost: Post | null;
 }
 
 export default function Feed({ userId }: { userId?: number }) {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [commentModal, setCommentModal] = useState<ICommentModal>({ open: false, selectedPost: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    const [posts, setPosts] = useState<Post[]>([]);
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const postsRes = await api.get(userId ? `/posts?userId=${userId}` : "/posts");
+        setPosts(postsRes.data);
+      } catch (e) {
+        console.error("Error cargando datos:", e);
+        setError("No se pudieron cargar las publicaciones.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchPosts();
+  }, [userId]);
 
-    const [commentModal, setCommentModal] = useState<ICommentModal>({
-        open: false,
-        selectedPost: null
-    });
-
-    const [loading, setLoading] = useState(true);
-
-
-
-    useEffect(() => {
-        const fetchPosts = async () => {
-            try {
-                setLoading(true);
-
-                const postsRes = await api.get(`/posts?userId=${userId}`);
-                
-                setPosts(postsRes.data);
-            } catch (error) {
-                console.error("Error cargando datos:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchPosts();
-    }, []);
-
-    return (
-        <Fragment>
-            {!userId && <PostForm setPosts={setPosts} />}
-            <PostList
-                posts={posts}
-                setCommentModal={setCommentModal}
-                loadingPosts={loading}
-                allowUserClickProfile={!userId}
-            />
-
-            {/* Modal de comentarios */}
-            <CommentModal
-                commentModal={commentModal}
-                setCommentModal={setCommentModal}
-            />
-        </Fragment>
-    );
+  return (
+    <Fragment>
+      {!userId && <PostForm setPosts={setPosts} />}
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          {error}
+        </div>
+      )}
+      <PostList posts={posts} setCommentModal={setCommentModal} loadingPosts={loading} allowUserClickProfile={!userId} />
+      <CommentModal commentModal={commentModal} setCommentModal={setCommentModal} />
+    </Fragment>
+  );
 }

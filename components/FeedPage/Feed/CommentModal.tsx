@@ -1,5 +1,5 @@
 import api from "@/lib/axios";
-import { Dispatch, SetStateAction, useCallback, useEffect, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import PostContent from "./PostList/Post/PostContent";
 import PostMedia from "./PostList/Post/PostMedia";
 import { Post } from "./Feed";
@@ -36,28 +36,35 @@ export default function CommentModal({
     const [loadingUserComments, setLoadingUserComments] = useState<boolean>(true);
 
 
-    const getPostComments = useCallback(async () => {
-
-        // Por si se abre una segunda vez
-        setLoadingUserComments(true);
-
-        try {
-            const response = await api.get<UserComment[]>(`/comments?post=${commentModal.selectedPost!.id}`);
-            setUserComments(response.data);
-        } catch (error) {
-            console.log('Algo salio mal', error);
-        } finally {
-            setLoadingUserComments(false);
-        }
-    }, [commentModal.selectedPost]);
-
-
     // Cada vez que se abre el modal, debe consultar los comentarios
     useEffect(() => {
-        if (commentModal.open) {
-            getPostComments();
+        if (!commentModal.open || !commentModal.selectedPost) {
+            return;
         }
-    }, [commentModal.open, getPostComments]);
+
+        let cancelled = false;
+        const timeoutId = window.setTimeout(async () => {
+            setLoadingUserComments(true);
+
+            try {
+                const response = await api.get<UserComment[]>(`/comments?post=${commentModal.selectedPost!.id}`);
+                if (!cancelled) {
+                    setUserComments(response.data);
+                }
+            } catch (error) {
+                console.log('Algo salio mal', error);
+            } finally {
+                if (!cancelled) {
+                    setLoadingUserComments(false);
+                }
+            }
+        }, 0);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timeoutId);
+        };
+    }, [commentModal.open, commentModal.selectedPost]);
 
 
     // Cerrar Modal de Comentario

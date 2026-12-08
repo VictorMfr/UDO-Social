@@ -33,9 +33,11 @@ export interface Conversation {
 
 export interface Message {
   id: number,
+  conversation_id?: number,
   origin: 'other' | 'self' | 'system',
   content: string,
   date: string,
+  created_at?: string,
   sender?: {
     id: number,
     username: string,

@@ -4,9 +4,13 @@ import Input from "@/components/UI/Input";
 import Button from "@/components/UI/Button";
 import { LuCheckCheck, LuSend } from "react-icons/lu";
 import { formatDate } from "@/lib/formatDate";
-import api from "@/lib/axios";
+import { messagingApi } from "../services/messagingApi";
 import { useSocketContext } from "@/context/SocketProvider";
-import { ChatWindow, Message, MessageResponse } from "../chat.types";
+import { ChatWindow, Message } from "../chat.types";
+import api from "@/lib/axios";
+
+type RealtimeMessagePayload = { conversationId?: number; conversation_id?: number; message?: { id: number; content: string; date?: string; created_at?: string; origin?: 'other'|'self'|'system'; sender?: Message['sender'] } };
+type TypingPayload = { conversationId?: number; conversation_id?: number; is_typing?: boolean };
 
 const processMessagesWithDates = (messages: Message[]): Message[] => {
   const result: Message[] = [];
@@ -53,13 +57,12 @@ export default function ChatFloatingWindow({
     const fetchMessages = async () => {
       if (chat.conversationId) {
         try {
-          const response = await api.get<Message[]>(`/messages?idConv=${chat.conversationId}`);
-          setMessagesList(response.data);
+          const data = await messagingApi.getMessages(chat.conversationId);
+          setMessagesList(data);
         } catch (error) {
           console.error('Error al cargar mensajes', error);
         }
       } else {
-        // Limpiar mensajes si es una nueva conversación
         setMessagesList([]);
       }
     };
@@ -70,49 +73,42 @@ export default function ChatFloatingWindow({
   // Unirse a la sala de conversación y escuchar eventos de typing
   useEffect(() => {
     if (socket && chat.conversationId) {
-      // Unirse a la sala de la conversación
+      socket.emit('conversation:join', { conversation_id: chat.conversationId });
       socket.emit('join_conversation', chat.conversationId);
-
-      // Escuchar cuando el otro usuario está escribiendo
-      socket.on('user_typing_message', ({ conversationId }) => {
-        if (conversationId === chat.conversationId) {
-          setIsOtherTyping(true);
-        }
-      });
-
-      // Escuchar cuando el otro usuario dejó de escribir
-      socket.on('user_stopped_typing', ({ conversationId }) => {
-        if (conversationId === chat.conversationId) {
-          setIsOtherTyping(false);
-        }
-      });
-
-      // Escuchar nuevos mensajes en tiempo real
-      socket.on('new_message', ({ conversationId, message }) => {
-        if (conversationId === chat.conversationId) {
-          // Verificar que el mensaje no sea del usuario actual para evitar duplicados
-          // El mensaje del usuario actual ya fue añadido y actualizado localmente
-          setMessagesList(prev => {
-            // Si ya existe un mensaje con este ID, no añadirlo de nuevo
-            const exists = prev.some(msg => msg.id === message.id);
-            if (exists) return prev;
-
-            return [...prev, {
-              id: message.id,
-              content: message.content,
-              date: message.date,
-              origin: message.origin,
-              sender: message.sender
-            }];
-          });
-        }
-      });
+      const onTyping = (payload: TypingPayload) => {
+        const id = payload.conversation_id ?? payload.conversationId;
+        if (id === chat.conversationId) setIsOtherTyping(true);
+      };
+      const onTypingStop = (payload: TypingPayload) => {
+        const id = payload.conversation_id ?? payload.conversationId;
+        if (id === chat.conversationId) setIsOtherTyping(false);
+      };
+      const onTypingUpdate = (payload: TypingPayload) => {
+        const id = payload.conversation_id ?? payload.conversationId;
+        if (id === chat.conversationId) setIsOtherTyping(!!payload.is_typing);
+      };
+      socket.on('typing:update', onTypingUpdate);
+      socket.on('user_typing_message', onTyping);
+      socket.on('user_stopped_typing', onTypingStop);
+      const onNew = (payload: RealtimeMessagePayload) => {
+        const id = payload.conversationId ?? payload.conversation_id;
+        const message = payload.message;
+        if (id !== chat.conversationId || !message) return;
+        setMessagesList(prev => {
+          if (prev.some(msg => msg.id === message.id)) return prev;
+          return [...prev, { id: message.id, content: message.content, date: message.date || message.created_at || new Date().toISOString(), origin: message.origin || 'other', sender: message.sender }];
+        });
+      };
+      socket.on('message:new', onNew);
+      socket.on('new_message', onNew);
     }
 
     return () => {
       if (socket && chat.conversationId) {
+        socket.off('typing:update');
         socket.off('user_typing_message');
         socket.off('user_stopped_typing');
+        socket.off('message:new');
         socket.off('new_message');
       }
     };
@@ -123,18 +119,19 @@ export default function ChatFloatingWindow({
     let typingTimeout: NodeJS.Timeout | undefined;
 
     if (newMessageUserInput.length > 0 && socket && chat.conversationId) {
+      socket.emit('typing:start', { conversation_id: chat.conversationId });
       socket.emit('typing_message', chat.conversationId);
-
-      // Detener typing después de 2 segundos de inactividad
       clearTimeout(typingTimeout);
       typingTimeout = setTimeout(() => {
         if (socket && chat.conversationId) {
+          socket.emit('typing:stop', { conversation_id: chat.conversationId });
           socket.emit('stop_typing_message', chat.conversationId);
         }
       }, 2000);
     }
 
     if (newMessageUserInput.length === 0 && socket && chat.conversationId) {
+      socket.emit('typing:stop', { conversation_id: chat.conversationId });
       socket.emit('stop_typing_message', chat.conversationId);
     }
 
@@ -167,56 +164,29 @@ export default function ChatFloatingWindow({
 
     // Detener el indicador de typing
     if (socket && chat.conversationId) {
+      socket.emit('typing:stop', { conversation_id: chat.conversationId });
       socket.emit('stop_typing_message', chat.conversationId);
     }
 
-    // Luego se crea toda la comunicacion desde la Base de Datos
     try {
-
-      // Verificar si se trata de un usuario nuevo
       if (chat.user?.new) {
-        const response = await api.post<MessageResponse>('/conversations', {
-          receiver_user_id: chat.user?.id,
+        const response = await messagingApi.createConversation({
+          receiver_user_id: chat.user.id,
           initial_message: newMessageUserInput
         });
-
-        // Actualizar el mensaje temporal con los datos reales del backend
-        setMessagesList(prev => prev.map(msg =>
-          msg.id === -tempId
-            ? {
-              ...msg,
-              id: response.data.id,
-              date: formatDate(response.data.created_at)
-            }
-            : msg
-        ));
-
-        // Notificar via socket que se envió el mensaje
-        if (socket && response.data.conversationId) {
-          socket.emit('message_sent', response.data.conversationId);
-        }
+        const respCreate = response as { id?: number; date?: string; created_at?: string; message?: { id?: number; created_at?: string } };
+        const newId = respCreate.id || respCreate.message?.id;
+        const createdAt = respCreate.date || respCreate.created_at || respCreate.message?.created_at;
+        setMessagesList(prev => prev.map(msg => msg.id === -tempId ? { ...msg, id: newId ?? msg.id, date: createdAt ? formatDate(createdAt) : msg.date } : msg));
       } else if (chat.conversationId) {
-        // Si es una conversación existente, enviar mensaje a esa conversación
-        const response = await api.post<MessageResponse>('/messages', {
+        const response = await messagingApi.sendMessage({
           content: newMessageUserInput,
           conversation_id: chat.conversationId
         });
-
-        // Actualizar el mensaje temporal con los datos reales del backend
-        setMessagesList(prev => prev.map(msg =>
-          msg.id === -tempId
-            ? {
-              ...msg,
-              id: response.data.id,
-              date: formatDate(response.data.created_at)
-            }
-            : msg
-        ));
-
-        // Notificar via socket que se envió el mensaje
-        if (socket) {
-          socket.emit('message_sent', chat.conversationId);
-        }
+        const resp = response as { id?: number; date?: string; created_at?: string; message?: { id?: number; created_at?: string } };
+        const newId = resp.id || resp.message?.id;
+        const createdAt = resp.date || resp.created_at || resp.message?.created_at;
+        setMessagesList(prev => prev.map(msg => msg.id === -tempId ? { ...msg, id: newId ?? msg.id, date: createdAt ? formatDate(createdAt) : msg.date } : msg));
       }
     } catch (error) {
       console.error(error);
@@ -246,9 +216,9 @@ export default function ChatFloatingWindow({
   if (!chat.isOpen || !chat.user) return null;
 
   return (
-    <div className="fixed bottom-0 right-8 w-80 bg-white shadow-2xl rounded-t-xl border border-gray-200 flex flex-col z-50 animate-in slide-in-from-bottom duration-300">
-      {/* Header Estilo LinkedIn */}
-      <div className="p-3 bg-white border-b flex justify-between items-center cursor-pointer rounded-t-xl hover:bg-gray-50">
+    <div className="fixed inset-x-3 bottom-3 z-50 flex w-auto max-w-[calc(100vw-1.5rem)] flex-col rounded-xl border border-slate-200 bg-white shadow-2xl animate-in slide-in-from-bottom duration-300 sm:inset-x-auto sm:right-6 sm:bottom-4 sm:w-96">
+      {/* Header */}
+      <div className="flex cursor-pointer items-center justify-between rounded-t-xl border-b border-slate-200 bg-white p-3 hover:bg-slate-50">
         <div className="flex items-center gap-2">
           <Avatar
             initialSrc={chat.user.avatar}
@@ -264,9 +234,9 @@ export default function ChatFloatingWindow({
       </div>
 
       {/* Cuerpo de Mensajes */}
-      <div className="h-80 overflow-y-auto p-4 flex flex-col gap-2 bg-gray-50">
+      <div className="flex h-72 flex-col gap-2 overflow-y-auto bg-slate-50 p-4 sm:h-80">
         {/* Aquí va tu mapeo de mensajes: <MessageList id={chat.conversationId} /> */}
-        <p className="text-[10px] text-center text-gray-400">Estás chateando con {chat.user.username}</p>
+        <p className="text-[11px] text-center text-slate-400">Estás chateando con {chat.user.username}</p>
 
         {processMessagesWithDates(messagesList).map((message) => {
           // CASO 1: Mensaje de Sistema (Separador de Fecha)
@@ -314,7 +284,7 @@ export default function ChatFloatingWindow({
       </div>
 
       {/* Input */}
-      <div className="p-3 border-t bg-white flex gap-2">
+      <div className="flex gap-2 border-t border-slate-200 bg-white p-3">
         <Input
           value={newMessageUserInput}
           onChange={changeUserInputMessage}

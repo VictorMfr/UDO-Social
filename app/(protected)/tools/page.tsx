@@ -1,137 +1,67 @@
 "use client";
 
+import Link from "next/link";
+import { LuCalculator, LuBus, LuFileText, LuCalendar, LuMap, LuGraduationCap, LuChevronRight } from "react-icons/lu";
+import Card from "@/components/UI/Card";
 import Text from "@/components/UI/Text";
-import { 
-  LuCalculator, 
-  LuBus, 
-  LuFileText, 
-  LuCalendar, 
-  LuMap, 
-  LuGraduationCap, 
-  LuChevronRight 
-} from "react-icons/lu";
+import Title from "@/components/UI/Title";
 
 const TOOLS_CATEGORIES = [
   {
     title: "Académico",
     items: [
-      { 
-        name: "Calculadora de Promedio", 
-        desc: "Calcula tu índice académico y proyecta tus notas finales.",
-        icon: LuCalculator,
-        color: "bg-blue-500",
-        href: "/tools/promedio"
-      },
-      { 
-        name: "Pensum de Estudios", 
-        desc: "Consulta las materias y requisitos de tu carrera por semestre.",
-        icon: LuGraduationCap,
-        color: "bg-purple-500",
-        href: "/tools/pensum"
-      },
-      { 
-        name: "Repositorio de Guías", 
-        desc: "Material de estudio, exámenes pasados y guías resueltas.",
-        icon: LuFileText,
-        color: "bg-orange-500",
-        href: "/tools/recursos"
-      }
-    ]
+      { name: "Calculadora de Promedio", desc: "Calcula tu índice académico y proyecta tus notas.", icon: LuCalculator, href: "/tools/promedio" },
+      { name: "Pensum de Estudios", desc: "Consulta materias y requisitos por semestre.", icon: LuGraduationCap, href: "/tools/pensum" },
+      { name: "Repositorio de Guías", desc: "Documentos, guías y material compartido.", icon: LuFileText, href: "/tools/recursos" },
+    ],
   },
   {
-    title: "Servicios Universitarios",
+    title: "Servicios universitarios",
     items: [
-      { 
-        name: "Rutas de Transporte", 
-        desc: "Horarios actualizados y paradas de las unidades de la UDO.",
-        icon: LuBus,
-        color: "bg-green-500",
-        href: "/tools/rutas"
-      },
-      { 
-        name: "Mapa del Campus", 
-        desc: "Ubica los módulos, departamentos y áreas comunes.",
-        icon: LuMap,
-        color: "bg-red-500",
-        href: "/tools/mapa"
-      },
-      { 
-        name: "Calendario Académico", 
-        desc: "Fechas de inscripciones, retiros y asuetos oficiales.",
-        icon: LuCalendar,
-        color: "bg-teal-500",
-        href: "/tools/calendario"
-      }
-    ]
-  }
+      { name: "Rutas de Transporte", desc: "Horarios y paradas de las unidades.", icon: LuBus, href: "/tools/rutas" },
+      { name: "Mapa del Campus", desc: "Ubica módulos y áreas comunes.", icon: LuMap, href: "/tools/mapa" },
+      { name: "Calendario Académico", desc: "Inscripciones, retiros y fechas importantes.", icon: LuCalendar, href: "/tools/calendario" },
+    ],
+  },
 ];
 
 export default function ToolsPage() {
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4">
-      {/* Encabezado */}
-      <header className="mb-10 text-center md:text-left">
-        <Text variant="lg" weight="bold" className="text-3xl text-gray-900">
-          Herramientas Estudiantiles
-        </Text>
-        <Text className="text-gray-500 mt-2">
-          Todo lo que necesitas para tu vida universitaria en la Universidad de Oriente.
-        </Text>
+    <div className="mx-auto max-w-5xl space-y-8">
+      <header className="space-y-2">
+        <p className="text-sm font-semibold text-blue-700">Herramientas</p>
+        <Title variant="h2" className="text-slate-900">Recursos para la vida universitaria</Title>
+        <Text className="text-slate-600 max-w-2xl">Accesos útiles para estudiar, organizarte y moverte dentro de la UDO.</Text>
       </header>
 
-      {/* Grid de Categorías */}
-      <div className="space-y-12">
+      <div className="space-y-8">
         {TOOLS_CATEGORIES.map((category) => (
-          <section key={category.title}>
-            <Text weight="bold" className="text-lg text-gray-800 mb-6 flex items-center gap-2">
-              <span className="w-1 h-6 bg-blue-600 rounded-full"></span>
-              {category.title}
-            </Text>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <section key={category.title} className="space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="h-5 w-1 rounded-full bg-blue-600" />
+              <Text weight="semibold" className="text-slate-900">{category.title}</Text>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {category.items.map((tool) => (
-                <a
-                  key={tool.name}
-                  href={tool.href}
-                  className="group relative bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-blue-300 transition-all duration-300 overflow-hidden"
-                >
-                  {/* Círculo de fondo decorativo al hacer hover */}
-                  <div className={`absolute -right-8 -top-8 w-24 h-24 ${tool.color} opacity-[0.03] group-hover:opacity-10 rounded-full transition-all duration-500 group-hover:scale-150`}></div>
-
-                  <div className="flex flex-col h-full">
-                    <div className={`${tool.color} w-12 h-12 rounded-xl flex items-center justify-center text-white mb-4 shadow-lg shadow-current/20`}>
-                      <tool.icon size={24} />
+                <Link key={tool.name} href={tool.href} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-2xl">
+                  <Card padding="md" className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-blue-200 group-hover:shadow-md">
+                    <div className="flex h-full flex-col">
+                      <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                        <tool.icon size={22} />
+                      </div>
+                      <Text weight="semibold" className="text-slate-900 group-hover:text-blue-700">{tool.name}</Text>
+                      <Text variant="sm" className="mt-2 flex-1 text-slate-500">{tool.desc}</Text>
+                      <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-blue-700">
+                        Abrir <LuChevronRight size={14} />
+                      </div>
                     </div>
-
-                    <Text weight="bold" className="text-gray-900 group-hover:text-blue-600 transition-colors">
-                      {tool.name}
-                    </Text>
-                    
-                    <Text variant="sm" className="text-gray-500 mt-2 flex-1">
-                      {tool.desc}
-                    </Text>
-
-                    <div className="mt-4 flex items-center text-blue-600 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                      Explorar herramienta <LuChevronRight className="ml-1" />
-                    </div>
-                  </div>
-                </a>
+                  </Card>
+                </Link>
               ))}
             </div>
           </section>
         ))}
       </div>
-
-      {/* Footer Informativo */}
-      <footer className="mt-20 p-8 bg-gray-900 rounded-3xl text-center text-white">
-        <Text weight="bold" className="text-xl mb-2 text-white">¿Tienes una idea?</Text>
-        <Text variant="sm" className="text-white mb-6">
-          Como proyecto de Ingeniería de Sistemas, UDO Social está abierto a nuevas herramientas.
-        </Text>
-        <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl text-sm font-bold transition-colors">
-          Sugerir Funcionalidad
-        </button>
-      </footer>
     </div>
   );
 }

@@ -9,31 +9,21 @@ import { useChatWindow } from "../hooks/useChatWindow";
 import ChatList from "./ChatList";
 
 export default function InboxCard() {
-    const { loading } = useUserContext();
-    const [searchTerm, setSearchTerm] = useState("");
-    const { chatWindow, openChat, closeChat } = useChatWindow();
+  const { loading } = useUserContext();
+  const [searchTerm, setSearchTerm] = useState("");
+  const { chatWindow, openChat, closeChat } = useChatWindow();
 
-    if (loading) return <InboxSkeleton />;
+  if (loading) return <InboxSkeleton />;
 
-    return (
-        <Card className="sticky top-10 space-y-2 h-167.5" variant="elevated" padding="md">
-            <Text variant="sm" className="text-gray-400">(Esta funcionalidad aun no es segura)</Text>
-            <div>
-                <Text variant="xl" weight="bold">Mensajes</Text>
-                <SearchBar searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-            </div>
-
-            <ChatList 
-                searchTerm={searchTerm}
-                onSelectChat={openChat}
-            />
-
-            <ChatFloatingWindow 
-                chat={chatWindow} 
-                onClose={closeChat} 
-            />
-
-            
-        </Card>
-    );
+  return (
+    <Card className="space-y-3" variant="elevated" padding="md">
+      <div className="space-y-1">
+        <Text variant="lg" weight="bold" className="text-slate-900">Mensajes</Text>
+        <Text variant="xs" className="text-slate-500">Conversaciones recientes</Text>
+      </div>
+      <SearchBar searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
+      <ChatList searchTerm={searchTerm} onSelectChat={openChat} />
+      <ChatFloatingWindow chat={chatWindow} onClose={closeChat} />
+    </Card>
+  );
 }

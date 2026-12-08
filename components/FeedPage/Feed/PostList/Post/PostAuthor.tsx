@@ -50,7 +50,7 @@ export default function PostAuthor({
                                 <Text weight="bold" variant="sm">{username}</Text>
                                 <Text variant="xs" className="text-gray-500">Estudiante de la UDO</Text>
                                 <hr className="my-1 border-gray-100" />
-                                <Link href={`profile/${userId}`} className="text-xs text-blue-600">Ver perfil completo</Link>
+                                <Link href={`/profile/${userId}`} className="text-xs text-blue-600">Ver perfil completo</Link>
                             </div>
                         </Card>
                     </>

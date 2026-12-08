@@ -10,7 +10,7 @@ export default function InboxSkeleton() {
       {/* Header Skeleton */}
       <div className="space-y-3">
         {/* Título "Mensajes" */}
-        <div className="h-7 w-32 bg-gray-200 animate-pulse rounded-md" />
+        <div className="h-7 w-32 bg-slate-100 animate-pulse rounded-md" />
         
         {/* SearchBar Skeleton */}
         <div className="h-10 w-full bg-gray-100 animate-pulse rounded-xl border border-gray-100" />
@@ -21,11 +21,11 @@ export default function InboxSkeleton() {
         {[...Array(6)].map((_, i) => (
           <div key={i} className="flex items-center gap-3">
             {/* Avatar */}
-            <div className="h-12 w-12 bg-gray-200 animate-pulse rounded-full shrink-0" />
+            <div className="h-12 w-12 bg-slate-100 animate-pulse rounded-full shrink-0" />
             
             {/* Info del contacto */}
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-24 bg-gray-200 animate-pulse rounded" />
+              <div className="h-4 w-24 bg-slate-100 animate-pulse rounded" />
               <div className="h-3 w-full bg-gray-100 animate-pulse rounded" />
             </div>
           </div>

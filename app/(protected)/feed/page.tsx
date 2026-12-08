@@ -2,31 +2,37 @@
 
 import Profile from "@/components/FeedPage/Profile";
 import Feed from "@/components/FeedPage/Feed/Feed";
+import DiscoverPeople from "@/components/FeedPage/DiscoverPeople";
 import InboxCard from "@/features/chat/components/InboxCard";
 import Tools from "@/features/tools/Tools";
 
 export default function FeedPage() {
   return (
-      <div className="min-h-screen bg-gray-100">
-        {/* Contenedor principal con Grid */}
-        <main className="mx-auto py-6 px-4 grid grid-cols-1 md:grid-cols-12 gap-6">
+    <main className="grid grid-cols-1 gap-6 md:grid-cols-12">
+      <aside className="hidden space-y-6 md:col-span-4 md:block lg:col-span-3">
+        <div className="sticky top-24 space-y-6">
+          <Profile />
+          <Tools />
+        </div>
+      </aside>
 
-          {/* COLUMNA IZQUIERDA: PERFIL (Ocupa 1 de 3 columnas) */}
-          <aside className="hidden md:block col-span-3 sticky top-10">
-            <Profile />
-            <Tools/>
-          </aside>
+      <section className="col-span-1 space-y-6 md:col-span-8 lg:col-span-6">
+        <div className="space-y-6 lg:hidden">
+          <Profile />
+          <DiscoverPeople />
+        </div>
+        <Feed />
+        <div className="lg:hidden">
+          <InboxCard />
+        </div>
+      </section>
 
-          {/* COLUMNA DERECHA: FEED (Ocupa 2 de 3 columnas) */}
-          <section className="md:col-span-6 space-y-6">
-            <Feed />
-          </section>
-
-          {/* COLUMNA DERECHA: CHATS */}
-          <aside className="hidden lg:block col-span-3">
-            <InboxCard/>
-          </aside>
-        </main>
-      </div>
+      <aside className="hidden lg:col-span-3 lg:block">
+        <div className="sticky top-24 space-y-6">
+          <DiscoverPeople />
+          <InboxCard />
+        </div>
+      </aside>
+    </main>
   );
 }
